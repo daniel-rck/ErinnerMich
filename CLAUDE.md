@@ -95,9 +95,11 @@ bun run build       # SPA + PWA
   zentraler FAB, Bottom-Nav, Desktop-Side-Nav, Shortcut-Layer — und wird von
   `src/App.tsx` als Root-Layout-Route gerendert. Eigener `ThemeToggle` in
   `src/components/` (IconButton-Optik), der Hook ist der geteilte `useTheme`.
-- **Tools-Seiten** laden per `React.lazy` + `<Suspense>` im Element statt per
-  Route-`lazy`, damit die Shell während des Ladens „Lade …“ zeigt statt die
-  vorige Seite festzuhalten.
+- **Alle Seiten außer „Heute“** laden per `React.lazy` + `<Suspense>` im Element
+  (`lazyPage` in `src/lib/router.tsx`) statt per Route-`lazy`, damit die Shell
+  während des Ladens „Lade …“ zeigt statt die vorige Seite festzuhalten. Neue
+  Seiten ebenfalls über `lazyPage` eintragen — ein statischer Import zieht sie
+  zurück in den Entry-Chunk (~450 KB statt vorher ~700 KB).
 - **Worker ohne API**: `worker/index.ts` delegiert an web-bases `routeRequest`
   (SPA-Fallback, `/healthz` → `{ ok: true }`, 404 für veraltete `/assets/*`);
   `handleApi` antwortet immer 404. `compatibility_date` (2025-10-01) und
