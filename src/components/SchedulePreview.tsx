@@ -1,6 +1,7 @@
 import { CalendarClock } from "lucide-react";
 import { useMemo } from "react";
 import { formatRelativeDate, formatTime } from "../lib/format";
+import { useNow } from "../lib/hooks/useNow";
 import { nextNOccurrences } from "../lib/schedule/nextOccurrence";
 import { scheduleProblem } from "../lib/schedule/validate";
 import type { Schedule } from "../lib/types";
@@ -11,7 +12,7 @@ interface SchedulePreviewProps {
 }
 
 export function SchedulePreview({ schedule, count = 3 }: SchedulePreviewProps) {
-  const now = useMemo(() => new Date(), []);
+  const now = useNow();
   // Mid-edit schedules can be invalid (no weekday, a cleared time) and the
   // engines throw on those — which took the whole form down into the error
   // boundary. Show the reason instead.

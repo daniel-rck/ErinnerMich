@@ -64,7 +64,7 @@ function serialized(reminderId: string, job: () => Promise<void>): Promise<void>
   return next;
 }
 
-async function armNow(reminder: Reminder): Promise<void> {
+async function armNow(reminder: Reminder, extend = false): Promise<void> {
   const status = schedulerStatus();
   if (status.mode === "unsupported" || !status.hasPermission) return;
 
@@ -75,7 +75,7 @@ async function armNow(reminder: Reminder): Promise<void> {
   if (status.mode === "triggers" && registration) {
     await armReminderTriggers(registration, reminder, new Date(now), snoozes);
   } else {
-    armInTabTimers(registration, reminder, now, snoozes);
+    armInTabTimers(registration, reminder, now, snoozes, { extend });
   }
 }
 
@@ -87,8 +87,8 @@ async function clearNow(reminderId: string): Promise<void> {
   }
 }
 
-export function rearmReminder(reminder: Reminder): Promise<void> {
-  return serialized(reminder.id, () => armNow(reminder));
+export function rearmReminder(reminder: Reminder, extend = false): Promise<void> {
+  return serialized(reminder.id, () => armNow(reminder, extend));
 }
 
 export function clearReminder(reminderId: string): Promise<void> {
@@ -104,7 +104,8 @@ function syncReminder(reminderId: string): Promise<void> {
   });
 }
 
-export async function rearmAll(): Promise<void> {
+/** Arms every active reminder; `extend` keeps the times an interval has already planned. */
+export async function rearmAll({ extend = false }: { extend?: boolean } = {}): Promise<void> {
   const status = schedulerStatus();
   if (status.mode === "unsupported" || !status.hasPermission) return;
   const reminders = await listReminders({ activeOnly: true });
@@ -112,7 +113,7 @@ export async function rearmAll(): Promise<void> {
     // One reminder with a schedule the engines reject (e.g. an imported
     // `times: []`) must not keep every reminder after it from being armed.
     try {
-      await rearmReminder(reminder);
+      await rearmReminder(reminder, extend);
     } catch (err) {
       console.error(`[notifications] Re-Arm für ${reminder.id} fehlgeschlagen:`, err);
     }
@@ -138,7 +139,7 @@ export function startScheduler(): () => void {
     // das stündliche Schließen + Neu-Anlegen nur unnötig arbeiten und bei
     // Fehlern temporär Trigger verlieren.
     if (schedulerStatus().mode !== "in-tab") return;
-    rearmAll().catch((err) => {
+    rearmAll({ extend: true }).catch((err) => {
       console.error("[notifications] Periodisches Re-Arm fehlgeschlagen:", err);
     });
   }, REARM_INTERVAL_MS);

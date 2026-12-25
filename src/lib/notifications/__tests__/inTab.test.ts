@@ -42,6 +42,33 @@ describe("armInTabTimers", () => {
     expect(after).toBe(before);
   });
 
+  it.each([90, 36 * 60])("ein %i-min-Interval feuert trotz stündlichem Auffüllen", (minutes) => {
+    const shown = vi.fn<(time: number) => void>();
+    vi.stubGlobal(
+      "Notification",
+      Object.assign(
+        function Notification() {
+          shown(Date.now());
+        },
+        { permission: "granted" },
+      ),
+    );
+    const start = Date.now();
+    const reminder: Reminder = { ...baseReminder, schedule: { type: "interval", minutes } };
+    armInTabTimers(null, reminder, start);
+    const hours = (minutes / 60) * 3 + 1;
+    for (let hour = 0; hour < hours; hour++) {
+      vi.advanceTimersByTime(60 * 60 * 1000);
+      armInTabTimers(null, reminder, Date.now(), [], { extend: true });
+    }
+    expect(shown.mock.calls.slice(0, 3).map(([time]) => (time - start) / 60_000)).toEqual([
+      minutes,
+      2 * minutes,
+      3 * minutes,
+    ]);
+    vi.unstubAllGlobals();
+  });
+
   it("liefert 0 für inventory_based", () => {
     const inv: Reminder = {
       ...baseReminder,

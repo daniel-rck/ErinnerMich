@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { addMoodEntry } from "../lib/db/moodEntries";
 import { useDailyMoodAverage } from "../lib/hooks/useMoodEntries";
 import { useTodayKey } from "../lib/hooks/useNow";
@@ -46,13 +46,19 @@ export function MoodStrip({ alwaysExpanded = false }: MoodStripProps) {
   const [forceExpand, setForceExpand] = useState(false);
   const [pulse, setPulse] = useState<MoodValue | null>(null);
 
+  // An effect, so leaving the page within the 300 ms cancels the timer.
+  useEffect(() => {
+    if (pulse === null) return;
+    const id = setTimeout(() => setPulse(null), 300);
+    return () => clearTimeout(id);
+  }, [pulse]);
+
   const quickLog = useCallback(
     async (value: MoodValue) => {
       setPulse(value);
       await addMoodEntry({ loggedAt: Date.now(), mood: value });
       vibrate("success");
       toast.show({ variant: "success", message: "Stimmung gespeichert" });
-      setTimeout(() => setPulse(null), 300);
       setForceExpand(false);
     },
     [toast],

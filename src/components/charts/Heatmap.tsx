@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { at } from "../../lib/at.ts";
+import { useTodayKey } from "../../lib/hooks/useNow";
 import { dayKeyAddDays, dayKeyForDate } from "../../lib/stats/dayKey";
 
 type Palette = readonly [string, string, string, string, string];
@@ -55,7 +56,8 @@ export function Heatmap({
   const step = cellSize + cellGap;
   // Memo on the day, not the Date object — a `new Date()` default changed
   // identity every render and defeated the memo.
-  const todayKey = dayKeyForDate(today ?? new Date());
+  const currentDayKey = useTodayKey();
+  const todayKey = today ? dayKeyForDate(today) : currentDayKey;
   const grid = useMemo(() => buildGrid(weeks, todayKey, step), [weeks, todayKey, step]);
   const width = weeks * step;
   const height = 7 * step + 16;
