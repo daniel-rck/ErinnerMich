@@ -14,6 +14,8 @@ nicht von Hand kopieren. `.github/workflows/ci.yml` fährt zusätzlich den
 Drift-Guard `web-base-check` (gepinnt `@v0.6.0`, Stand `webBase.version` in
 `package.json`) — wer eine *owned* Datei anfasst, bricht die CI.
 `web-base check --strict` ist grün; alle Blöcke sind vollständig übernommen.
+Was aus web-base wie übernommen ist, steht in `docs/specs/00-overview.md`, der
+Phasenstand in `docs/ROADMAP.md` — bei Änderungen im selben Change anpassen.
 
 ## Quality Gates
 
@@ -99,7 +101,7 @@ bun run build       # SPA + PWA
   (`lazyPage` in `src/lib/router.tsx`) statt per Route-`lazy`, damit die Shell
   während des Ladens „Lade …“ zeigt statt die vorige Seite festzuhalten. Neue
   Seiten ebenfalls über `lazyPage` eintragen — ein statischer Import zieht sie
-  zurück in den Entry-Chunk (~450 KB statt vorher ~700 KB).
+  zurück in den Entry-Chunk.
 - **Worker ohne API**: `worker/index.ts` delegiert an web-bases `routeRequest`
   (SPA-Fallback, `/healthz` → `{ ok: true }`, 404 für veraltete `/assets/*`);
   `handleApi` antwortet immer 404. `compatibility_date` (2025-10-01) und
