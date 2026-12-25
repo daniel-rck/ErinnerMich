@@ -10,10 +10,43 @@ import { planTriggers } from "./triggers";
  */
 const INTAB_HORIZON_MS = 24 * 60 * 60 * 1000; // arm the next 24 h
 const MAX_TIMERS_PER_REMINDER = 8;
+// Short intervals need more, or they fall silent until the next hourly re-arm.
+const INTERVAL_COVER_MINUTES = 90;
 
 const timersByReminder = new Map<string, number[]>();
+/** The planned times (without snoozes) of each reminder, also those past the horizon. */
+const plannedByReminder = new Map<string, number[]>();
+
+/**
+ * An `interval` counts from the moment it is planned. The periodic re-arm
+ * (`extend`) must therefore keep the times still ahead and continue after the
+ * last one; planning from `now` again would push them out of reach every hour.
+ */
+function planTimes(reminder: Reminder, now: number, extend: boolean): number[] {
+  const { schedule } = reminder;
+  if (schedule.type !== "interval") {
+    return planTriggers(reminder, new Date(now), MAX_TIMERS_PER_REMINDER).map(({ scheduledFor }) =>
+      scheduledFor.getTime(),
+    );
+  }
+  const limit = Math.max(
+    MAX_TIMERS_PER_REMINDER,
+    Math.ceil(INTERVAL_COVER_MINUTES / Math.max(1, schedule.minutes)),
+  );
+  const ahead = extend
+    ? (plannedByReminder.get(reminder.id) ?? []).filter((time) => time > now)
+    : [];
+  const more = limit - ahead.length;
+  if (more <= 0) return ahead;
+  const from = new Date(ahead.at(-1) ?? now);
+  return [
+    ...ahead,
+    ...planTriggers(reminder, from, more).map(({ scheduledFor }) => scheduledFor.getTime()),
+  ];
+}
 
 export function clearInTabTimers(reminderId: string): void {
+  plannedByReminder.delete(reminderId);
   const timers = timersByReminder.get(reminderId);
   if (!timers) return;
   for (const id of timers) clearTimeout(id);
@@ -25,6 +58,7 @@ export function clearAllInTabTimers(): void {
     for (const id of timers) clearTimeout(id);
   }
   timersByReminder.clear();
+  plannedByReminder.clear();
 }
 
 export function armInTabTimers(
@@ -32,15 +66,17 @@ export function armInTabTimers(
   reminder: Reminder,
   now: number = Date.now(),
   snoozes: readonly PendingSnooze[] = [],
+  { extend = false }: { extend?: boolean } = {},
 ): number {
+  const planned = reminder.active ? planTimes(reminder, now, extend) : [];
   clearInTabTimers(reminder.id);
   if (!reminder.active) return 0;
+  plannedByReminder.set(reminder.id, planned);
 
   const horizon = now + INTAB_HORIZON_MS;
-  const planned = planTriggers(reminder, new Date(now), MAX_TIMERS_PER_REMINDER);
   const due: { at: Date; occurrence?: number }[] = planned
-    .map(({ scheduledFor }) => ({ at: scheduledFor }))
-    .filter(({ at }) => at.getTime() > now && at.getTime() <= horizon);
+    .filter((time) => time > now && time <= horizon)
+    .map((time) => ({ at: new Date(time) }));
   for (const snooze of snoozes) {
     if (snooze.until > now && snooze.until <= horizon) {
       due.push({ at: new Date(snooze.until), occurrence: snooze.slot });
