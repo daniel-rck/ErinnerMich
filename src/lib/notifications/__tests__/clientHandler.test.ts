@@ -3,7 +3,7 @@ import { listEventsForReminder } from "../../db/events";
 import { getInventory, setInventory } from "../../db/inventories";
 import { listMoodEntriesInRange } from "../../db/moodEntries";
 import type { NewReminder } from "../../db/reminders";
-import { createReminder } from "../../db/reminders";
+import { createReminder, getReminder } from "../../db/reminders";
 import {
   applyNotificationAction,
   consumeUrlNotifAction,
@@ -107,6 +107,27 @@ describe("applyNotificationAction", () => {
     await applyNotificationAction(tap);
     const actions = (await listEventsForReminder(r.id)).map((e) => e.action).toSorted();
     expect(actions).toEqual(["completed", "progress", "progress"]);
+  });
+
+  it('"+1", das das Ziel erreicht, startet „alle X Tage“ neu', async () => {
+    const r = await createReminder(
+      makeReminder({
+        kind: "habit",
+        goal: { type: "count", target: 2, unit: "Glas" },
+        schedule: { type: "elapsed", days: 3, lastDone: 1 },
+      }),
+    );
+    const tap = { action: "+1", reminderId: r.id, kind: "habit" as const, scheduledFor: 1000 };
+    await applyNotificationAction(tap);
+    expect((await getReminder(r.id))?.schedule).toEqual(r.schedule);
+
+    await applyNotificationAction(tap);
+    const done = (await listEventsForReminder(r.id)).find((e) => e.action === "completed");
+    expect((await getReminder(r.id))?.schedule).toEqual({
+      type: "elapsed",
+      days: 3,
+      lastDone: done?.triggeredAt,
+    });
   });
 
   it('"snooze-30" schreibt snoozed-Event mit snoozeUntil', async () => {
