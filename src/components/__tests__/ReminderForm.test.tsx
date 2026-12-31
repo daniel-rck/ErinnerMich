@@ -65,4 +65,21 @@ describe("ReminderForm", () => {
     const { schedule } = onSaved.mock.calls[0]![0];
     expect(schedule.type === "elapsed" && schedule.lastDone).toBeGreaterThanOrEqual(before);
   });
+
+  it("previews a never-done „Alle X Tage“ from its creation", () => {
+    renderForm(undefined, {
+      id: "r",
+      kind: "reminder",
+      title: "Blumen",
+      icon: "🪴",
+      category: "home",
+      color: "emerald",
+      schedule: { type: "elapsed", days: 7 },
+      streakSensitive: false,
+      active: true,
+      createdAt: Date.now() - 10 * 24 * 60 * 60_000,
+      updatedAt: 0,
+    });
+    expect(screen.getByText("vor 3 Tagen")).toBeInTheDocument();
+  });
 });

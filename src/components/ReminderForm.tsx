@@ -5,6 +5,7 @@ import { readSettings, writeNotificationOnboardingDone } from "../lib/db/setting
 import { formatSchedule } from "../lib/format";
 import { ensureNotificationPermission } from "../lib/notifications/permission";
 import { lastDayOfMonth } from "../lib/schedule/helpers";
+import { scheduleOf } from "../lib/schedule/nextOccurrence";
 import { goalProblem, scheduleProblem } from "../lib/schedule/validate";
 import type { Template } from "../lib/templates";
 import type { HabitGoal, Reminder, ReminderKind, Schedule, Weekday } from "../lib/types";
@@ -184,7 +185,7 @@ export function ReminderForm({
         )}
       </FieldSet>
 
-      <SchedulePreview schedule={schedule} />
+      <SchedulePreview schedule={initial ? storedSchedule(schedule, initial) : schedule} />
 
       {error && (
         <p role="alert" className="text-sm text-danger-fg">
@@ -212,6 +213,13 @@ export function ReminderForm({
       </div>
     </form>
   );
+}
+
+/** What the preview counts from: a never-done "Alle X Tage" from its creation. */
+function storedSchedule(next: Schedule, initial: Reminder): Schedule {
+  const { schedule: before, createdAt } = initial;
+  if (before.type !== "elapsed" || before.lastDone !== undefined) return next;
+  return scheduleOf({ schedule: next, createdAt });
 }
 
 /**
