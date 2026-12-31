@@ -98,12 +98,20 @@ async function markSnoozed(
 }
 
 async function markSkipped(reminder: Reminder, scheduledFor: number): Promise<void> {
+  const now = Date.now();
   await addEvent({
     reminderId: reminder.id,
     action: "skipped",
-    triggeredAt: Date.now(),
+    triggeredAt: now,
     scheduledFor,
   });
+  // Skipping drops this round, not the reminder: the next one is due N days on.
+  // Left where it was, the skipped slot would be overdue from tomorrow.
+  if (reminder.schedule.type === "elapsed") {
+    await updateReminder(reminder.id, {
+      schedule: { ...reminder.schedule, lastDone: now },
+    });
+  }
 }
 
 async function logMood(reminder: Reminder, action: string): Promise<void> {

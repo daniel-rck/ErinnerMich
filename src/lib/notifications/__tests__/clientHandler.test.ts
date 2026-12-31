@@ -4,6 +4,7 @@ import { getInventory, setInventory } from "../../db/inventories";
 import { listMoodEntriesInRange } from "../../db/moodEntries";
 import type { NewReminder } from "../../db/reminders";
 import { createReminder, getReminder } from "../../db/reminders";
+import { planToday } from "../../schedule/todayPlan";
 import {
   applyNotificationAction,
   consumeUrlNotifAction,
@@ -128,6 +129,25 @@ describe("applyNotificationAction", () => {
       days: 3,
       lastDone: done?.triggeredAt,
     });
+  });
+
+  it('"skip" bei „alle X Tage“ ist am nächsten Tag nicht überfällig', async () => {
+    const day = 24 * 60 * 60_000;
+    const r = await createReminder(
+      makeReminder({ schedule: { type: "elapsed", days: 3, lastDone: Date.now() - 3 * day } }),
+    );
+    await applyNotificationAction({
+      action: "skip",
+      reminderId: r.id,
+      kind: "reminder",
+      scheduledFor: Date.now(),
+    });
+    const stored = await getReminder(r.id);
+    const events = await listEventsForReminder(r.id);
+    const plan = (days: number) =>
+      planToday(stored ? [stored] : [], events, new Date(Date.now() + days * day));
+    expect(plan(1)).toEqual([]);
+    expect(plan(3)).toHaveLength(1);
   });
 
   it('"snooze-30" schreibt snoozed-Event mit snoozeUntil', async () => {

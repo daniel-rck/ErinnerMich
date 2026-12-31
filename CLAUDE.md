@@ -82,7 +82,8 @@ bun run build       # SPA + PWA
 - **„Alle X Tage“ (`elapsed`) nur über `scheduleOf(reminder)`** an die Engines
   geben, nie als rohes `reminder.schedule`: ohne `lastDone` zählt es ab
   `createdAt`, sonst rückt der Termin bei jeder Abfrage weiter und wird nie
-  fällig. Überfällig bleibt es über Tage, bis es erledigt ist.
+  fällig. Überfällig bleibt es über Tage, bis es erledigt oder übersprungen ist;
+  beides setzt `lastDone`, sonst folgt kein nächster Termin.
 - **Habit-Fortschritt immer über `logHabit()`** schreiben (Karte wie
   Benachrichtigung). Serien zählen nur `completed`-Events; ein einzelnes
   `progress`-Event schließt den Tag nie ab.
