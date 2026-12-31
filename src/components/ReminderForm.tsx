@@ -113,7 +113,7 @@ export function ReminderForm({
           title: title.trim(),
           icon,
           description: description.trim() || undefined,
-          schedule,
+          schedule: anchorElapsed(schedule, initial.schedule),
           goal: kind === "habit" ? goal : undefined,
         });
         onSaved(updated);
@@ -212,6 +212,16 @@ export function ReminderForm({
       </div>
     </form>
   );
+}
+
+/**
+ * "Alle X Tage" picked for an existing reminder starts counting now. Without an
+ * anchor it would count from the reminder's creation and be overdue at once.
+ */
+function anchorElapsed(next: Schedule, before: Schedule): Schedule {
+  if (next.type !== "elapsed" || next.lastDone !== undefined) return next;
+  if (before.type === "elapsed" && before.lastDone === undefined) return next;
+  return { ...next, lastDone: Date.now() };
 }
 
 const inputClass =

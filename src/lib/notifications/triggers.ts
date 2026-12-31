@@ -1,5 +1,5 @@
 import { listExpiresTriggers } from "../schedule/expiresEngine";
-import { nextNOccurrences } from "../schedule/nextOccurrence";
+import { nextNOccurrences, scheduleOf } from "../schedule/nextOccurrence";
 import type { PendingSnooze } from "../schedule/snooze";
 import type { Reminder } from "../types";
 import { buildDescriptor } from "./actions";
@@ -69,7 +69,7 @@ export function planTriggers(
   }
   // An overdue `elapsed` anchor is in the past — the UI shows it as
   // "überfällig", but arming it would fire immediately on every re-arm.
-  return nextNOccurrences(reminder.schedule, from, limit)
+  return nextNOccurrences(scheduleOf(reminder), from, limit)
     .filter((scheduledFor) => scheduledFor.getTime() > from.getTime())
     .map((scheduledFor) => ({ reminder, scheduledFor }));
 }
