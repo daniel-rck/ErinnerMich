@@ -79,13 +79,14 @@ export async function armReminderTriggers(
   reminder: Reminder,
   from: Date = new Date(),
   snoozes: readonly PendingSnooze[] = [],
+  settled: ReadonlySet<number> = new Set(),
 ): Promise<number> {
   if (!supportsNotificationTriggers()) return 0;
   await clearReminderTriggers(registration, reminder.id);
 
-  const planned: { at: Date; occurrence?: number }[] = planTriggers(reminder, from).map(
-    ({ scheduledFor }) => ({ at: scheduledFor }),
-  );
+  const planned: { at: Date; occurrence?: number }[] = planTriggers(reminder, from)
+    .filter(({ scheduledFor }) => !settled.has(scheduledFor.getTime()))
+    .map(({ scheduledFor }) => ({ at: scheduledFor }));
   if (reminder.active) {
     for (const snooze of snoozes) {
       if (snooze.until > from.getTime()) {

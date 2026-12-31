@@ -66,7 +66,7 @@ export function armInTabTimers(
   reminder: Reminder,
   now: number = Date.now(),
   snoozes: readonly PendingSnooze[] = [],
-  { extend = false }: { extend?: boolean } = {},
+  { extend = false, settled = new Set() }: { extend?: boolean; settled?: ReadonlySet<number> } = {},
 ): number {
   const planned = reminder.active ? planTimes(reminder, now, extend) : [];
   clearInTabTimers(reminder.id);
@@ -75,7 +75,7 @@ export function armInTabTimers(
 
   const horizon = now + INTAB_HORIZON_MS;
   const due: { at: Date; occurrence?: number }[] = planned
-    .filter((time) => time > now && time <= horizon)
+    .filter((time) => time > now && time <= horizon && !settled.has(time))
     .map((time) => ({ at: new Date(time) }));
   for (const snooze of snoozes) {
     if (snooze.until > now && snooze.until <= horizon) {

@@ -1,7 +1,7 @@
 import { type BroadcastMessage, subscribe } from "../db/broadcast";
 import { listEventsForReminder } from "../db/events";
 import { getReminder, listReminders } from "../db/reminders";
-import { pendingSnoozes } from "../schedule/snooze";
+import { pendingSnoozes, settledSlots } from "../schedule/snooze";
 import type { Reminder } from "../types";
 import { armInTabTimers, clearAllInTabTimers, clearInTabTimers } from "./inTab";
 import {
@@ -70,12 +70,14 @@ async function armNow(reminder: Reminder, extend = false): Promise<void> {
 
   const now = Date.now();
   // Read inside the queue, so each run sees the events of everything before it.
-  const snoozes = pendingSnoozes(await listEventsForReminder(reminder.id), now);
+  const events = await listEventsForReminder(reminder.id);
+  const snoozes = pendingSnoozes(events, now);
+  const settled = settledSlots(events, now);
   const registration = await getRegistration();
   if (status.mode === "triggers" && registration) {
-    await armReminderTriggers(registration, reminder, new Date(now), snoozes);
+    await armReminderTriggers(registration, reminder, new Date(now), snoozes, settled);
   } else {
-    armInTabTimers(registration, reminder, now, snoozes, { extend });
+    armInTabTimers(registration, reminder, now, snoozes, { extend, settled });
   }
 }
 
