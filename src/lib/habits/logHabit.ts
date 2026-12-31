@@ -82,11 +82,13 @@ const queues = new Map<string, Promise<unknown>>();
  * Logs one tap. Taps on the same habit run one after another, and each plans
  * from the events freshly read from the DB — not from the caller's
  * possibly-stale snapshot — so the completion decision sees every earlier tap.
+ * `scheduledFor` is the occurrence a tap on a notification belongs to.
  */
 export function logHabit(
   reminder: Pick<Reminder, "id" | "goal">,
   value: number,
   now: () => number = Date.now,
+  scheduledFor?: number,
 ): Promise<HabitLogPlan> {
   const previous = queues.get(reminder.id) ?? Promise.resolve();
   const next = previous
@@ -94,7 +96,7 @@ export function logHabit(
     .then(async () => {
       const events = await listEventsForReminder(reminder.id);
       const plan = planHabitLog(reminder, events, value, now());
-      for (const event of plan.events) await addEvent(event);
+      for (const event of plan.events) await addEvent({ ...event, scheduledFor });
       return plan;
     });
   queues.set(reminder.id, next);

@@ -98,6 +98,17 @@ describe("applyNotificationAction", () => {
     expect(events[0]!.progress).toEqual({ value: 1, unit: "Glas" });
   });
 
+  it('"+1", das das Ziel erreicht, schließt den Tag ab', async () => {
+    const r = await createReminder(
+      makeReminder({ kind: "habit", goal: { type: "count", target: 2, unit: "Glas" } }),
+    );
+    const tap = { action: "+1", reminderId: r.id, kind: "habit" as const, scheduledFor: 1000 };
+    await applyNotificationAction(tap);
+    await applyNotificationAction(tap);
+    const actions = (await listEventsForReminder(r.id)).map((e) => e.action).toSorted();
+    expect(actions).toEqual(["completed", "progress", "progress"]);
+  });
+
   it('"snooze-30" schreibt snoozed-Event mit snoozeUntil', async () => {
     const r = await createReminder(makeReminder());
     const before = Date.now();
