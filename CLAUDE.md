@@ -70,7 +70,7 @@ bun run build       # SPA + PWA
   enthält nur die app-eigenen Handler (`notificationclick`). Kein eigenes
   `skipWaiting()`/`clientsClaim()`/`precacheAndRoute()`. Eine neue Version
   wartet, bis der Nutzer im `<UpdatePrompt />` (`main.tsx`) „Neu laden“ wählt.
-  Das gebaute Script heißt seit web-base 0.6.0 `/index.js` (vorher `/sw.js`).
+  Das gebaute Script heißt `/index.js`, nicht `/sw.js`.
 - **Router**: Data-Router (`createBrowserRouter`) in `src/lib/router.tsx`,
   Pfade in `src/lib/routes.ts`. `src/App.tsx` ist die Root-Layout-Route
   (Provider, Bootstraps, `AppShell` mit `<Outlet />`); Fehler fängt
@@ -79,6 +79,16 @@ bun run build       # SPA + PWA
   `?notif=`-Deep-Links) — nie umbenennen.
 - **Schedule-Engine** (`src/lib/schedule/`) ist rein und vollständig getestet —
   jede Änderung an `nextOccurrence`/`dailyEngine` braucht einen Test.
+- **„Alle X Tage“ (`elapsed`) nur über `scheduleOf(reminder)`** an die Engines
+  geben, nie als rohes `reminder.schedule`: ohne `lastDone` zählt es ab
+  `createdAt`, sonst rückt der Termin bei jeder Abfrage weiter und wird nie
+  fällig. Überfällig bleibt es über Tage, bis es erledigt ist.
+- **Habit-Fortschritt immer über `logHabit()`** schreiben (Karte wie
+  Benachrichtigung). Serien zählen nur `completed`-Events; ein einzelnes
+  `progress`-Event schließt den Tag nie ab.
+- **Erledigte Termine schweigen**: `settledSlots()` nimmt vorzeitig erledigte,
+  verschobene oder übersprungene Termine aus beiden Notification-Wegen (Trigger
+  und In-Tab-Timer). Dafür braucht jedes Event sein `scheduledFor`.
 - **Export/Import** (`src/lib/io/`) ist der einzige Datenausgang. Das Format ist
   versioniert; ein Feld entfernen heißt, den Import abwärtskompatibel halten.
 - **`src/lib/at.ts`** ist der Zugriffshelfer für `noUncheckedIndexedAccess`:

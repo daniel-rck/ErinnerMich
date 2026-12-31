@@ -25,7 +25,7 @@ Stats-Aggregation unterscheiden zwischen den Modi.
 | Bereich | Wahl |
 |---|---|
 | Framework | React 19 + TypeScript (strict) |
-| Build | Vite 7 |
+| Build | Vite 8 |
 | Styling | Tailwind CSS 4 (`@tailwindcss/vite`) |
 | PWA | `vite-plugin-pwa` mit `injectManifest` |
 | Package Manager | Bun |
