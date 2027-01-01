@@ -20,6 +20,21 @@ export type PendingSnooze = {
 };
 
 /**
+ * Occurrences still ahead that are already done, skipped or snoozed. Their
+ * notification must not fire any more — "Tabletten nehmen" at 20:00 after they
+ * were ticked off at 19:45 invites a second dose.
+ */
+export function settledSlots(events: readonly ReminderEvent[], now: number): Set<number> {
+  const out = new Set<number>();
+  for (const { action, scheduledFor } of events) {
+    if (scheduledFor !== undefined && scheduledFor > now && SETTLING.has(action)) {
+      out.add(scheduledFor);
+    }
+  }
+  return out;
+}
+
+/**
  * Snoozes that are still pending, one per occurrence: the newest settling
  * event of each slot decides — a later completion/skip of the same slot
  * cancels its snooze, a snooze that ran out is gone.

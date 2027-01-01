@@ -1,5 +1,5 @@
 import { listExpiresTriggers } from "../schedule/expiresEngine";
-import { nextNOccurrences } from "../schedule/nextOccurrence";
+import { nextNOccurrences, scheduleOf } from "../schedule/nextOccurrence";
 import type { PendingSnooze } from "../schedule/snooze";
 import type { Reminder } from "../types";
 import { buildDescriptor } from "./actions";
@@ -69,7 +69,7 @@ export function planTriggers(
   }
   // An overdue `elapsed` anchor is in the past — the UI shows it as
   // "überfällig", but arming it would fire immediately on every re-arm.
-  return nextNOccurrences(reminder.schedule, from, limit)
+  return nextNOccurrences(scheduleOf(reminder), from, limit)
     .filter((scheduledFor) => scheduledFor.getTime() > from.getTime())
     .map((scheduledFor) => ({ reminder, scheduledFor }));
 }
@@ -79,13 +79,14 @@ export async function armReminderTriggers(
   reminder: Reminder,
   from: Date = new Date(),
   snoozes: readonly PendingSnooze[] = [],
+  settled: ReadonlySet<number> = new Set(),
 ): Promise<number> {
   if (!supportsNotificationTriggers()) return 0;
   await clearReminderTriggers(registration, reminder.id);
 
-  const planned: { at: Date; occurrence?: number }[] = planTriggers(reminder, from).map(
-    ({ scheduledFor }) => ({ at: scheduledFor }),
-  );
+  const planned: { at: Date; occurrence?: number }[] = planTriggers(reminder, from)
+    .filter(({ scheduledFor }) => !settled.has(scheduledFor.getTime()))
+    .map(({ scheduledFor }) => ({ at: scheduledFor }));
   if (reminder.active) {
     for (const snooze of snoozes) {
       if (snooze.until > from.getTime()) {

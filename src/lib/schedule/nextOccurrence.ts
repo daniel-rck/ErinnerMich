@@ -1,4 +1,4 @@
-import type { Schedule } from "../types";
+import type { Reminder, Schedule } from "../types";
 import { nextDailyOccurrence } from "./dailyEngine";
 import { nextElapsedOccurrence } from "./elapsedEngine";
 import { nextExpiresOccurrence } from "./expiresEngine";
@@ -6,6 +6,17 @@ import { nextIntervalOccurrence } from "./intervalEngine";
 import { nextMonthlyOccurrence } from "./monthlyEngine";
 import { nextBiweeklyOccurrence, nextWeeklyOccurrence } from "./weeklyEngine";
 import { nextYearlyOccurrence } from "./yearlyEngine";
+
+/**
+ * The schedule of a stored reminder, ready for the engines. "Every N days since
+ * last done" that was never done counts from the reminder's creation; anchored
+ * at `from`, its date would move on with every query and never come due.
+ */
+export function scheduleOf(reminder: Pick<Reminder, "schedule" | "createdAt">): Schedule {
+  const { schedule } = reminder;
+  if (schedule.type !== "elapsed" || schedule.lastDone !== undefined) return schedule;
+  return { ...schedule, lastDone: reminder.createdAt };
+}
 
 /**
  * Pure function: returns the next occurrence strictly after `from`,

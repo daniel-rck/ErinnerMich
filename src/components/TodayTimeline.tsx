@@ -1,7 +1,7 @@
 import { AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
-import { formatTime } from "../lib/format";
+import { formatDate, formatTime } from "../lib/format";
 import { useAllEvents } from "../lib/hooks/useAllEvents";
 import { useNow } from "../lib/hooks/useNow";
 import { planToday, type TodayBucket, type TodayItem } from "../lib/schedule/todayPlan";
@@ -90,6 +90,7 @@ export function TodayTimeline({ reminders, onEdit, onDelete }: TodayTimelineProp
                       displayAt={displayAt}
                       snoozed={snoozed}
                       bucket={bucket.key}
+                      now={now}
                       onEdit={onEdit}
                       onDelete={onDelete}
                     />
@@ -110,6 +111,7 @@ function CardRow({
   displayAt,
   snoozed,
   bucket,
+  now,
   onEdit,
   onDelete,
 }: {
@@ -118,6 +120,7 @@ function CardRow({
   displayAt: Date;
   snoozed: boolean;
   bucket: BucketKey;
+  now: Date;
   onEdit?: (r: Reminder) => void;
   onDelete?: (r: Reminder) => void;
 }) {
@@ -130,10 +133,15 @@ function CardRow({
           ? "opacity-60"
           : "";
 
+  // "Alle X Tage" stays overdue across days, where a time alone would mislead.
+  const fromEarlierDay = bucket === "overdue" && formatDate(displayAt) !== formatDate(now);
+
   return (
     <div className={`rounded-xl ${accent}`}>
       <div className="flex items-baseline gap-3 px-1 pb-1 text-xs text-fg-muted">
-        <span className="tabular-nums">{formatTime(displayAt)}</span>
+        <span className="tabular-nums">
+          {fromEarlierDay ? formatDate(displayAt) : formatTime(displayAt)}
+        </span>
         {bucket === "overdue" && <span className="text-danger-fg">überfällig</span>}
         {bucket === "now" && <span className="text-accent-600 dark:text-accent-400">jetzt</span>}
         {snoozed && <span>verschoben von {formatTime(scheduledFor)}</span>}

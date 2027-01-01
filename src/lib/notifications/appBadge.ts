@@ -3,7 +3,7 @@ import { listEventsForDay } from "../db/events";
 import { listLowStock } from "../db/inventories";
 import { listReminders } from "../db/reminders";
 import { startOfDay } from "../schedule/helpers";
-import { nextOccurrence } from "../schedule/nextOccurrence";
+import { nextOccurrence, scheduleOf } from "../schedule/nextOccurrence";
 
 type BadgeApi = {
   setAppBadge: (count?: number) => Promise<void>;
@@ -49,7 +49,7 @@ export async function refreshAppBadge(): Promise<void> {
       if (r.kind !== "reminder") continue;
       if (completedToday.has(r.id)) continue;
       try {
-        const next = nextOccurrence(r.schedule, dayStart);
+        const next = nextOccurrence(scheduleOf(r), dayStart);
         if (next && next.getTime() <= now.getTime()) overdue += 1;
       } catch {
         // An invalid schedule shouldn't zero the whole badge.

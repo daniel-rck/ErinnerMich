@@ -2,6 +2,7 @@ import { addEvent } from "../db/events";
 import { adjustInventory } from "../db/inventories";
 import { addMoodEntry } from "../db/moodEntries";
 import { getReminder, updateReminder } from "../db/reminders";
+import { logHabit } from "../habits/logHabit";
 import type { MoodValue, Reminder } from "../types";
 
 export interface NotificationActionPayload {
@@ -34,7 +35,9 @@ export async function applyNotificationAction(payload: NotificationActionPayload
       await markCompleted(reminder, payload.scheduledFor);
       return;
     case "+1":
-      await markProgressPlusOne(reminder, payload.scheduledFor);
+      // Same path as a tap in the app: the step that reaches the goal also
+      // completes the day, which is what streaks count.
+      await logHabit(reminder, 1, Date.now, payload.scheduledFor);
       return;
     case "snooze-10":
       await markSnoozed(reminder, payload.scheduledFor, 10);
@@ -79,22 +82,6 @@ async function markCompleted(reminder: Reminder, scheduledFor: number): Promise<
   }
 }
 
-async function markProgressPlusOne(reminder: Reminder, scheduledFor: number): Promise<void> {
-  const unit =
-    reminder.goal && reminder.goal.type === "count"
-      ? reminder.goal.unit
-      : reminder.goal && reminder.goal.type === "duration"
-        ? "min"
-        : "";
-  await addEvent({
-    reminderId: reminder.id,
-    action: "progress",
-    triggeredAt: Date.now(),
-    scheduledFor,
-    progress: { value: 1, unit },
-  });
-}
-
 async function markSnoozed(
   reminder: Reminder,
   scheduledFor: number,
@@ -111,12 +98,20 @@ async function markSnoozed(
 }
 
 async function markSkipped(reminder: Reminder, scheduledFor: number): Promise<void> {
+  const now = Date.now();
   await addEvent({
     reminderId: reminder.id,
     action: "skipped",
-    triggeredAt: Date.now(),
+    triggeredAt: now,
     scheduledFor,
   });
+  // Skipping drops this round, not the reminder: the next one is due N days on.
+  // Left where it was, the skipped slot would be overdue from tomorrow.
+  if (reminder.schedule.type === "elapsed") {
+    await updateReminder(reminder.id, {
+      schedule: { ...reminder.schedule, lastDone: now },
+    });
+  }
 }
 
 async function logMood(reminder: Reminder, action: string): Promise<void> {

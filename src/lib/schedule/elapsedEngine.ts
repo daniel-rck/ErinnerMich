@@ -10,7 +10,8 @@ type ElapsedSchedule = Extract<Schedule, { type: "elapsed" }>;
  *   relative to `from`, returns the past value (so the UI can render as
  *   "überfällig"). The renderer decides if it's a notification or just a
  *   visual cue.
- * - Without `lastDone`: anchor at `from + days` (first scheduling).
+ * - Without `lastDone`: anchor at `from + days` (form preview). Stored reminders
+ *   go through `scheduleOf`, which anchors them at their creation.
  */
 export function nextElapsedOccurrence(schedule: ElapsedSchedule, from: Date): Date {
   if (schedule.days <= 0) {

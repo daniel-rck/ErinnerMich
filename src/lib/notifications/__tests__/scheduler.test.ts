@@ -119,3 +119,33 @@ describe("snooze re-arming", () => {
     await vi.waitFor(() => expect(_peekInTabTimers(reminder.id)).toBe(1));
   });
 });
+
+describe("early completion", () => {
+  it("does not notify about a slot that is already done", async () => {
+    (globalThis as { Notification?: unknown }).Notification = { permission: "granted" };
+    const slot = new Date(Date.now() + 60 * 60_000);
+    slot.setSeconds(0, 0);
+    const time = `${String(slot.getHours()).padStart(2, "0")}:${String(slot.getMinutes()).padStart(2, "0")}`;
+    const reminder = await createReminder({
+      kind: "reminder",
+      title: "Tabletten",
+      icon: "💊",
+      category: "health",
+      color: "emerald",
+      schedule: { type: "daily", times: [time] },
+      streakSensitive: false,
+      active: true,
+    });
+    await rearmAll();
+    expect(_peekInTabTimers(reminder.id)).toBe(1);
+
+    await addEvent({
+      reminderId: reminder.id,
+      action: "completed",
+      triggeredAt: Date.now(),
+      scheduledFor: slot.getTime(),
+    });
+    await rearmAll();
+    expect(_peekInTabTimers(reminder.id)).toBe(0);
+  });
+});

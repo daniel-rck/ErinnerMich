@@ -102,3 +102,23 @@ describe("planToday", () => {
     expect(planToday([{ ...base, archivedAt: 1 }], [], at(12))).toEqual([]);
   });
 });
+
+describe("planToday with „alle X Tage“", () => {
+  const created = new Date(2026, 8, 19, 10).getTime();
+  const plants: Reminder = {
+    ...base,
+    schedule: { type: "elapsed", days: 3 },
+    createdAt: created,
+  };
+
+  it("comes due N days after creation when it was never done", () => {
+    expect(planToday([plants], [], new Date(2026, 8, 21, 9))).toEqual([]);
+    expect(planToday([plants], [], at(9)).map((i) => i.scheduledFor)).toEqual([at(10)]);
+  });
+
+  it("stays overdue on the following days until it is done", () => {
+    const days = { ...plants, schedule: { type: "elapsed" as const, days: 3, lastDone: created } };
+    const items = planToday([days], [], new Date(2026, 8, 25, 9));
+    expect(items.map((i) => [i.scheduledFor, i.bucket])).toEqual([[at(10), "overdue"]]);
+  });
+});

@@ -3,7 +3,8 @@ import { listEventsForReminder } from "../../db/events";
 import { getInventory, setInventory } from "../../db/inventories";
 import { listMoodEntriesInRange } from "../../db/moodEntries";
 import type { NewReminder } from "../../db/reminders";
-import { createReminder } from "../../db/reminders";
+import { createReminder, getReminder } from "../../db/reminders";
+import { planToday } from "../../schedule/todayPlan";
 import {
   applyNotificationAction,
   consumeUrlNotifAction,
@@ -96,6 +97,57 @@ describe("applyNotificationAction", () => {
     expect(events).toHaveLength(1);
     expect(events[0]!.action).toBe("progress");
     expect(events[0]!.progress).toEqual({ value: 1, unit: "Glas" });
+  });
+
+  it('"+1", das das Ziel erreicht, schließt den Tag ab', async () => {
+    const r = await createReminder(
+      makeReminder({ kind: "habit", goal: { type: "count", target: 2, unit: "Glas" } }),
+    );
+    const tap = { action: "+1", reminderId: r.id, kind: "habit" as const, scheduledFor: 1000 };
+    await applyNotificationAction(tap);
+    await applyNotificationAction(tap);
+    const actions = (await listEventsForReminder(r.id)).map((e) => e.action).toSorted();
+    expect(actions).toEqual(["completed", "progress", "progress"]);
+  });
+
+  it('"+1", das das Ziel erreicht, startet „alle X Tage“ neu', async () => {
+    const r = await createReminder(
+      makeReminder({
+        kind: "habit",
+        goal: { type: "count", target: 2, unit: "Glas" },
+        schedule: { type: "elapsed", days: 3, lastDone: 1 },
+      }),
+    );
+    const tap = { action: "+1", reminderId: r.id, kind: "habit" as const, scheduledFor: 1000 };
+    await applyNotificationAction(tap);
+    expect((await getReminder(r.id))?.schedule).toEqual(r.schedule);
+
+    await applyNotificationAction(tap);
+    const done = (await listEventsForReminder(r.id)).find((e) => e.action === "completed");
+    expect((await getReminder(r.id))?.schedule).toEqual({
+      type: "elapsed",
+      days: 3,
+      lastDone: done?.triggeredAt,
+    });
+  });
+
+  it('"skip" bei „alle X Tage“ ist am nächsten Tag nicht überfällig', async () => {
+    const day = 24 * 60 * 60_000;
+    const r = await createReminder(
+      makeReminder({ schedule: { type: "elapsed", days: 3, lastDone: Date.now() - 3 * day } }),
+    );
+    await applyNotificationAction({
+      action: "skip",
+      reminderId: r.id,
+      kind: "reminder",
+      scheduledFor: Date.now(),
+    });
+    const stored = await getReminder(r.id);
+    const events = await listEventsForReminder(r.id);
+    const plan = (days: number) =>
+      planToday(stored ? [stored] : [], events, new Date(Date.now() + days * day));
+    expect(plan(1)).toEqual([]);
+    expect(plan(3)).toHaveLength(1);
   });
 
   it('"snooze-30" schreibt snoozed-Event mit snoozeUntil', async () => {

@@ -5,6 +5,7 @@ import { readSettings, writeNotificationOnboardingDone } from "../lib/db/setting
 import { formatSchedule } from "../lib/format";
 import { ensureNotificationPermission } from "../lib/notifications/permission";
 import { lastDayOfMonth } from "../lib/schedule/helpers";
+import { scheduleOf } from "../lib/schedule/nextOccurrence";
 import { goalProblem, scheduleProblem } from "../lib/schedule/validate";
 import type { Template } from "../lib/templates";
 import type { HabitGoal, Reminder, ReminderKind, Schedule, Weekday } from "../lib/types";
@@ -113,7 +114,7 @@ export function ReminderForm({
           title: title.trim(),
           icon,
           description: description.trim() || undefined,
-          schedule,
+          schedule: anchorElapsed(schedule, initial.schedule),
           goal: kind === "habit" ? goal : undefined,
         });
         onSaved(updated);
@@ -184,7 +185,7 @@ export function ReminderForm({
         )}
       </FieldSet>
 
-      <SchedulePreview schedule={schedule} />
+      <SchedulePreview schedule={initial ? storedSchedule(schedule, initial) : schedule} />
 
       {error && (
         <p role="alert" className="text-sm text-danger-fg">
@@ -212,6 +213,23 @@ export function ReminderForm({
       </div>
     </form>
   );
+}
+
+/** What the preview counts from: a never-done "Alle X Tage" from its creation. */
+function storedSchedule(next: Schedule, initial: Reminder): Schedule {
+  const { schedule: before, createdAt } = initial;
+  if (before.type !== "elapsed" || before.lastDone !== undefined) return next;
+  return scheduleOf({ schedule: next, createdAt });
+}
+
+/**
+ * "Alle X Tage" picked for an existing reminder starts counting now. Without an
+ * anchor it would count from the reminder's creation and be overdue at once.
+ */
+function anchorElapsed(next: Schedule, before: Schedule): Schedule {
+  if (next.type !== "elapsed" || next.lastDone !== undefined) return next;
+  if (before.type === "elapsed" && before.lastDone === undefined) return next;
+  return { ...next, lastDone: Date.now() };
 }
 
 const inputClass =
