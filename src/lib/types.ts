@@ -29,6 +29,8 @@ export type Schedule =
       minutes: number;
       activeWindow?: { start: string; end: string };
     }
+  /** One date; `doneAt` is set once it was done or skipped. */
+  | { type: "once"; at: number; doneAt?: number }
   | { type: "daily"; times: string[] }
   | { type: "weekly"; days: Weekday[]; time: string }
   | {

@@ -66,6 +66,7 @@ type MoodConfig = {
 
 type Schedule =
   | { type: 'interval'; minutes: number; activeWindow?: { start: string; end: string } }
+  | { type: 'once'; at: number; doneAt?: number }
   | { type: 'daily'; times: string[] }
   | { type: 'weekly'; days: Weekday[]; time: string }
   | { type: 'biweekly'; days: Weekday[]; time: string; weekParity: 'even' | 'odd' }
@@ -203,6 +204,7 @@ ErinnerMich-Header + Dark-Mode-Toggle + Privacy-Footer.
 Pure Functions pro Schedule-Typ + Fassade `nextOccurrence` / `nextNOccurrences`:
 
 - `interval` mit `activeWindow`
+- `once`: ein Termin. Überfällig bleibt er über Tage, bis er erledigt oder übersprungen ist (`doneAt`)
 - `daily` mit `times[]`
 - `weekly` + `biweekly`
 - `monthly` (Monatsende-Clamp)

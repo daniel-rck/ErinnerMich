@@ -28,16 +28,6 @@ const WEEKDAY_MAP: Record<string, Weekday> = {
   so: "SUN",
 };
 
-const WEEKDAY_INDEX: Record<Weekday, number> = {
-  MON: 1,
-  TUE: 2,
-  WED: 3,
-  THU: 4,
-  FRI: 5,
-  SAT: 6,
-  SUN: 0,
-};
-
 function pad(n: number): string {
   return n.toString().padStart(2, "0");
 }
@@ -89,8 +79,12 @@ function findWeekday(input: string): { weekday: Weekday; match: string } | null 
   return null;
 }
 
+// "jeden Morgen" is every day, not tomorrow.
+const EVERY_DAY = /\bjeden\s+(?:tag|morgen)\b|\btäglich(?=\s|$)/i;
+
 function relativeKeyword(input: string): "today" | "tomorrow" | "in-days" | null {
   const lower = input.toLowerCase();
+  if (EVERY_DAY.test(lower)) return null;
   if (/\bheute\b/.test(lower)) return "today";
   // `\b` already keeps "morgens" out; "morgen um 9" is still tomorrow.
   if (/\bmorgen\b/.test(lower)) return "tomorrow";
@@ -122,6 +116,7 @@ function stripTime(input: string): string {
 
 function stripRelative(input: string): string {
   return input
+    .replace(EVERY_DAY, "")
     .replace(/\b(?:heute|morgen)\b/gi, "")
     .replace(/\bin\s+\d+\s+tag(?:e|en)?\b/gi, "")
     .replace(/\bum\b/gi, "")
@@ -129,12 +124,29 @@ function stripRelative(input: string): string {
     .trim();
 }
 
+/**
+ * "heute" / "morgen" name one date, so they make a one-time reminder. A time
+ * that was typed is taken as it is. Without one it is 09:00, or for a "heute"
+ * later than that the next full hour — not a time that has already passed.
+ */
+function onceSchedule(daysAhead: number, time: ParsedTime | null, now: Date): Schedule {
+  const at = new Date(now);
+  at.setDate(at.getDate() + daysAhead);
+  at.setHours(time?.hour ?? 9, time?.minute ?? 0, 0, 0);
+  if (!time && at.getTime() <= now.getTime()) {
+    at.setHours(now.getHours() + 1, 0, 0, 0);
+    if (at.getDate() !== now.getDate()) at.setHours(0, -1, 0, 0);
+  }
+  return { type: "once", at: at.getTime() };
+}
+
 export function quickParse(raw: string, now: Date = new Date()): QuickParseResult | null {
   const input = raw.trim();
   if (input.length === 0) return null;
 
-  const time = parseTime(input) ?? { hour: 9, minute: 0 };
-  const timeFromInput = parseTime(input) !== null;
+  const typedTime = parseTime(input);
+  const time = typedTime ?? { hour: 9, minute: 0 };
+  const timeFromInput = typedTime !== null;
   const wk = findWeekday(input);
   const rel = relativeKeyword(input);
 
@@ -148,32 +160,13 @@ export function quickParse(raw: string, now: Date = new Date()): QuickParseResul
 
   const title = cleaned;
 
-  if (wk && timeFromInput) {
-    return {
-      title,
-      schedule: { type: "weekly", days: [wk.weekday], time: timeStr(time) },
-    };
-  }
+  // Before the weekday: "morgen, Dienstag" is still one date.
+  if (rel === "today") return { title, schedule: onceSchedule(0, typedTime, now) };
+  if (rel === "tomorrow") return { title, schedule: onceSchedule(1, typedTime, now) };
   if (wk) {
     return {
       title,
       schedule: { type: "weekly", days: [wk.weekday], time: timeStr(time) },
-    };
-  }
-  if (rel === "today") {
-    return {
-      title,
-      schedule: { type: "daily", times: [timeStr(time)] },
-    };
-  }
-  if (rel === "tomorrow") {
-    const t = new Date(now);
-    t.setDate(t.getDate() + 1);
-    const day = WEEKDAY_INDEX;
-    const wkKey = (Object.keys(day) as Weekday[]).find((k) => day[k] === t.getDay()) as Weekday;
-    return {
-      title,
-      schedule: { type: "weekly", days: [wkKey], time: timeStr(time) },
     };
   }
   if (rel === "in-days") {
@@ -182,7 +175,7 @@ export function quickParse(raw: string, now: Date = new Date()): QuickParseResul
       return { title, schedule: { type: "elapsed", days: n } };
     }
   }
-  if (timeFromInput) {
+  if (timeFromInput || EVERY_DAY.test(input)) {
     return {
       title,
       schedule: { type: "daily", times: [timeStr(time)] },

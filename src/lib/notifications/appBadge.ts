@@ -48,6 +48,11 @@ export async function refreshAppBadge(): Promise<void> {
     for (const r of active) {
       if (r.kind !== "reminder") continue;
       if (completedToday.has(r.id)) continue;
+      // A one-time reminder stays overdue on later days until it is settled.
+      if (r.schedule.type === "once") {
+        if (r.schedule.doneAt === undefined && r.schedule.at <= now.getTime()) overdue += 1;
+        continue;
+      }
       try {
         const next = nextOccurrence(scheduleOf(r), dayStart);
         if (next && next.getTime() <= now.getTime()) overdue += 1;

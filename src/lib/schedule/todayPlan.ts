@@ -1,5 +1,6 @@
 import type { Reminder, ReminderEvent } from "../types";
 import { nextNOccurrences, scheduleOf } from "./nextOccurrence";
+import { onceSlot } from "./onceEngine";
 import { pendingSnoozes } from "./snooze";
 
 export type TodayBucket = "overdue" | "now" | "later" | "done";
@@ -40,9 +41,14 @@ function bucketFor(ts: number, now: number): TodayBucket {
 
 /**
  * Every slot of `reminder` that falls on the day of `now`, plus the one an
- * overdue `elapsed` reminder has been waiting on: it stays until it is done.
+ * overdue `elapsed` or `once` reminder has been waiting on: it stays until it
+ * is done.
  */
 function slotsToday(reminder: Reminder, dayStart: number, dayEnd: number): number[] {
+  if (reminder.schedule.type === "once") {
+    const slot = onceSlot(reminder.schedule, dayStart, dayEnd);
+    return slot === null ? [] : [slot];
+  }
   // `nextOccurrence` is strictly after `from`, so start 1 ms early to keep a
   // 00:00 slot — except for intervals, which count from `from` itself and
   // would land 1 ms before every full half hour.
