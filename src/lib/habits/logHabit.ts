@@ -1,5 +1,6 @@
 import { addEvent, listEventsForReminder, type NewReminderEvent } from "../db/events";
 import { getReminder, updateReminder } from "../db/reminders";
+import { settleSchedule } from "../schedule/settle";
 import { dayKeyForDate } from "../stats/dayKey";
 import { isMilestone } from "../stats/streakMilestones";
 import { currentStreak, successfulDayKeys } from "../stats/streaks";
@@ -74,11 +75,11 @@ export function planHabitLog(
   };
 }
 
-/** "Every N days" counts from the last completion, or no further one is planned. */
-async function restartElapsed(id: string, doneAt: number | undefined): Promise<void> {
-  const schedule = (await getReminder(id))?.schedule;
-  if (schedule?.type !== "elapsed") return;
-  await updateReminder(id, { schedule: { ...schedule, lastDone: doneAt } });
+/** "Every N days" counts from the last completion; a one-time habit is over. */
+async function settle(id: string, doneAt: number | undefined): Promise<void> {
+  const stored = (await getReminder(id))?.schedule;
+  const schedule = stored && settleSchedule(stored, doneAt);
+  if (schedule) await updateReminder(id, { schedule });
 }
 
 // One queue per habit. Two quick taps used to plan from the same stale event
@@ -106,7 +107,7 @@ export function logHabit(
       const plan = planHabitLog(reminder, events, value, now());
       for (const event of plan.events) {
         await addEvent({ ...event, scheduledFor });
-        if (event.action === "completed") await restartElapsed(reminder.id, event.triggeredAt);
+        if (event.action === "completed") await settle(reminder.id, event.triggeredAt);
       }
       return plan;
     });

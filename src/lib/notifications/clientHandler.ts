@@ -3,6 +3,7 @@ import { adjustInventory } from "../db/inventories";
 import { addMoodEntry } from "../db/moodEntries";
 import { getReminder, updateReminder } from "../db/reminders";
 import { logHabit } from "../habits/logHabit";
+import { settleSchedule } from "../schedule/settle";
 import type { MoodValue, Reminder } from "../types";
 
 export interface NotificationActionPayload {
@@ -72,11 +73,8 @@ async function markCompleted(reminder: Reminder, scheduledFor: number): Promise<
     triggeredAt: now,
     scheduledFor,
   });
-  if (reminder.schedule.type === "elapsed") {
-    await updateReminder(reminder.id, {
-      schedule: { ...reminder.schedule, lastDone: now },
-    });
-  }
+  const schedule = settleSchedule(reminder.schedule, now);
+  if (schedule) await updateReminder(reminder.id, { schedule });
   if (reminder.kind === "reminder") {
     await maybeDecrementInventory(reminder);
   }
@@ -107,11 +105,8 @@ async function markSkipped(reminder: Reminder, scheduledFor: number): Promise<vo
   });
   // Skipping drops this round, not the reminder: the next one is due N days on.
   // Left where it was, the skipped slot would be overdue from tomorrow.
-  if (reminder.schedule.type === "elapsed") {
-    await updateReminder(reminder.id, {
-      schedule: { ...reminder.schedule, lastDone: now },
-    });
-  }
+  const schedule = settleSchedule(reminder.schedule, now);
+  if (schedule) await updateReminder(reminder.id, { schedule });
 }
 
 async function logMood(reminder: Reminder, action: string): Promise<void> {

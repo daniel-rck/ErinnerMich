@@ -9,6 +9,8 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
  */
 export function scheduleProblem(schedule: Schedule): string | null {
   switch (schedule.type) {
+    case "once":
+      return Number.isFinite(schedule.at) ? null : "Bitte Datum und Uhrzeit angeben.";
     case "daily":
       if (schedule.times.length === 0) return "Mindestens eine Uhrzeit angeben.";
       if (schedule.times.some((t) => !HHMM.test(t))) return "Jede Uhrzeit braucht einen Wert.";

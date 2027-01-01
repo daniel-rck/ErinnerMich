@@ -122,3 +122,27 @@ describe("planToday with „alle X Tage“", () => {
     expect(items.map((i) => [i.scheduledFor, i.bucket])).toEqual([[at(10), "overdue"]]);
   });
 });
+
+describe("planToday with a one-time reminder", () => {
+  const once = (over: { doneAt?: number } = {}): Reminder => ({
+    ...base,
+    schedule: { type: "once", at: at(10).getTime(), ...over },
+  });
+  const day = (d: number, h: number) => new Date(2026, 8, d, h);
+
+  it("shows it on its day only, and not the day before", () => {
+    expect(planToday([once()], [], day(21, 9))).toEqual([]);
+    expect(planToday([once()], [], at(8)).map((i) => i.bucket)).toEqual(["later"]);
+  });
+
+  it("stays overdue until it is done, then is gone for good", () => {
+    expect(planToday([once()], [], day(24, 9)).map((i) => i.bucket)).toEqual(["overdue"]);
+
+    const doneAt = day(24, 9).getTime();
+    const events = [ev({ triggeredAt: doneAt, scheduledFor: at(10).getTime() })];
+    const done = once({ doneAt });
+    expect(planToday([done], events, day(24, 12)).map((i) => i.bucket)).toEqual(["done"]);
+    expect(planToday([done], events, day(25, 9))).toEqual([]);
+    expect(planToday([done], events, day(29, 9))).toEqual([]);
+  });
+});

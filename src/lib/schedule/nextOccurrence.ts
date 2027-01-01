@@ -4,6 +4,7 @@ import { nextElapsedOccurrence } from "./elapsedEngine";
 import { nextExpiresOccurrence } from "./expiresEngine";
 import { nextIntervalOccurrence } from "./intervalEngine";
 import { nextMonthlyOccurrence } from "./monthlyEngine";
+import { nextOnceOccurrence } from "./onceEngine";
 import { nextBiweeklyOccurrence, nextWeeklyOccurrence } from "./weeklyEngine";
 import { nextYearlyOccurrence } from "./yearlyEngine";
 
@@ -27,6 +28,8 @@ export function nextOccurrence(schedule: Schedule, from: Date): Date | null {
   switch (schedule.type) {
     case "interval":
       return nextIntervalOccurrence(schedule, from);
+    case "once":
+      return nextOnceOccurrence(schedule, from);
     case "daily":
       return nextDailyOccurrence(schedule, from);
     case "weekly":

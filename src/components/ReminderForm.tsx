@@ -23,7 +23,15 @@ const WEEKDAY_OPTIONS: { value: Weekday; label: string }[] = [
   { value: "SUN", label: "So" },
 ];
 
-const EDITABLE_TYPES = ["interval", "daily", "weekly", "monthly", "yearly", "elapsed"] as const;
+const EDITABLE_TYPES = [
+  "once",
+  "interval",
+  "daily",
+  "weekly",
+  "monthly",
+  "yearly",
+  "elapsed",
+] as const;
 type EditableType = (typeof EDITABLE_TYPES)[number];
 
 interface ReminderFormProps {
@@ -286,6 +294,7 @@ function ScheduleEditor({
         className={inputClass}
         aria-label="Art der Wiederholung"
       >
+        <option value="once">Einmalig</option>
         <option value="daily">Täglich</option>
         <option value="weekly">Wöchentlich</option>
         <option value="monthly">Monatlich</option>
@@ -294,6 +303,7 @@ function ScheduleEditor({
         <option value="interval">Intervall (Minuten)</option>
       </select>
 
+      {schedule.type === "once" && <OnceEditor schedule={schedule} onChange={onChange} />}
       {schedule.type === "daily" && <DailyEditor schedule={schedule} onChange={onChange} />}
       {schedule.type === "weekly" && <WeeklyEditor schedule={schedule} onChange={onChange} />}
       {schedule.type === "monthly" && <MonthlyEditor schedule={schedule} onChange={onChange} />}
@@ -306,6 +316,12 @@ function ScheduleEditor({
 
 function defaultForType(type: EditableType): Schedule {
   switch (type) {
+    case "once": {
+      const at = new Date();
+      at.setDate(at.getDate() + 1);
+      at.setHours(9, 0, 0, 0);
+      return { type: "once", at: at.getTime() };
+    }
     case "daily":
       return { type: "daily", times: ["09:00"] };
     case "weekly":
@@ -319,6 +335,34 @@ function defaultForType(type: EditableType): Schedule {
     case "interval":
       return { type: "interval", minutes: 90 };
   }
+}
+
+/** `datetime-local` speaks local wall-clock time, never UTC. */
+function toLocalInput(at: number): string {
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function OnceEditor({
+  schedule,
+  onChange,
+}: {
+  schedule: Extract<Schedule, { type: "once" }>;
+  onChange: (s: Schedule) => void;
+}) {
+  return (
+    <input
+      type="datetime-local"
+      value={toLocalInput(schedule.at)}
+      // A new date is open again, so `doneAt` goes.
+      onChange={(e) => onChange({ type: "once", at: new Date(e.target.value).getTime() })}
+      className={inputClass}
+      aria-label="Datum und Uhrzeit"
+      required
+    />
+  );
 }
 
 function DailyEditor({

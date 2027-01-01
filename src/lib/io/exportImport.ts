@@ -113,6 +113,7 @@ export function parseExport(raw: unknown): ErinnermichExport {
 
 const SCHEDULE_TYPES = new Set([
   "interval",
+  "once",
   "daily",
   "weekly",
   "biweekly",
@@ -154,6 +155,9 @@ function validateRecords(obj: Record<string, unknown>): void {
     // so it would get in and later render as "Invalid Date".
     if (schedule.type === "expires" && !isFiniteNumber(schedule.expiresAt)) {
       fail("Erinnerung", i, "Ablaufdatum fehlt.");
+    }
+    if (schedule.type === "once" && !isFiniteNumber(schedule.at)) {
+      fail("Erinnerung", i, "Termin fehlt.");
     }
     try {
       nextOccurrence(schedule as unknown as Reminder["schedule"], new Date());

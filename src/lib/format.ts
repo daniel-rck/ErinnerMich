@@ -19,6 +19,12 @@ export function formatSchedule(schedule: Schedule): string {
         : "";
       return `Alle ${schedule.minutes} min${window}`;
     }
+    case "once": {
+      const at = new Date(schedule.at);
+      if (Number.isNaN(at.getTime())) return "Einmalig";
+      const done = schedule.doneAt === undefined ? "" : " · erledigt";
+      return `Einmalig am ${formatDate(at)} um ${formatTime(at)}${done}`;
+    }
     case "daily":
       return `Täglich um ${[...schedule.times].sort().join(" / ")}`;
     case "weekly":

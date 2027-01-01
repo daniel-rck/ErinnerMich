@@ -8,6 +8,7 @@ import { updateReminder } from "../lib/db/reminders";
 import { useSwipeActions } from "../lib/design/gestures";
 import { formatSchedule } from "../lib/format";
 import { useInventory } from "../lib/hooks/useInventory";
+import { settleSchedule } from "../lib/schedule/settle";
 import { snoozeOptions } from "../lib/schedule/snoozeOptions";
 import type { Reminder } from "../lib/types";
 import { vibrate } from "./ui/Haptic";
@@ -48,11 +49,8 @@ export function ReminderCard({
       triggeredAt: now,
       scheduledFor: scheduledFor?.getTime(),
     });
-    if (reminder.schedule.type === "elapsed") {
-      await updateReminder(reminder.id, {
-        schedule: { ...reminder.schedule, lastDone: now },
-      });
-    }
+    const schedule = settleSchedule(reminder.schedule, now);
+    if (schedule) await updateReminder(reminder.id, { schedule });
     if (reminder.kind === "reminder") {
       await adjustInventory(reminder.id, -1);
     }

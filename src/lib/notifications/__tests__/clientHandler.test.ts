@@ -150,6 +150,21 @@ describe("applyNotificationAction", () => {
     expect(plan(3)).toHaveLength(1);
   });
 
+  it.each(["done", "skip"] as const)('"%s" beendet eine einmalige Erinnerung', async (action) => {
+    const due = Date.now() - 60_000;
+    const r = await createReminder(makeReminder({ schedule: { type: "once", at: due } }));
+    await applyNotificationAction({
+      action,
+      reminderId: r.id,
+      kind: "reminder",
+      scheduledFor: due,
+    });
+    const stored = await getReminder(r.id);
+    expect(stored?.schedule).toMatchObject({ type: "once", at: due, doneAt: expect.any(Number) });
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60_000);
+    expect(planToday(stored ? [stored] : [], [], tomorrow)).toEqual([]);
+  });
+
   it('"snooze-30" schreibt snoozed-Event mit snoozeUntil', async () => {
     const r = await createReminder(makeReminder());
     const before = Date.now();

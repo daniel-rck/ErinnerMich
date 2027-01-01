@@ -84,6 +84,10 @@ bun run build       # SPA + PWA
   `createdAt`, sonst rückt der Termin bei jeder Abfrage weiter und wird nie
   fällig. Überfällig bleibt es über Tage, bis es erledigt oder übersprungen ist;
   beides setzt `lastDone`, sonst folgt kein nächster Termin.
+- **Einmalige Erinnerungen (`once`)** bleiben überfällig, bis `doneAt` gesetzt ist.
+  Erledigen und Überspringen gehen für `once` und `elapsed` durch
+  `settleSchedule()` (`src/lib/schedule/settle.ts`). „heute“ und „morgen“ im
+  Schnell-Eintrag ergeben immer `once`.
 - **Habit-Fortschritt immer über `logHabit()`** schreiben (Karte wie
   Benachrichtigung). Serien zählen nur `completed`-Events; ein einzelnes
   `progress`-Event schließt den Tag nie ab.
